@@ -78,6 +78,11 @@ export function renderCart() {
                 <span class="payment-mark card-mark">▰</span>
                 <span><strong>Bank card</strong><small>Visa or Mastercard</small></span>
               </label>
+              <label class="payment-option">
+                <input type="radio" name="paymentMethod" value="cash" />
+                <span class="payment-mark cash-mark">C</span>
+                <span><strong>Cash</strong><small>Confirm cash payment details on WhatsApp</small></span>
+              </label>
             </div>
             <button class="checkout-continue" type="submit" disabled>Send order on WhatsApp</button>
             <p class="checkout-status" data-checkout-status role="status" aria-live="polite"></p>

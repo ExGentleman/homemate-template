@@ -2,6 +2,12 @@ import { authStore } from '../stores/authStore.js'
 import { escapeHtml } from '../utils/html.js'
 
 const money = (value) => `$${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+const paymentMethodNames = {
+  ecocash: 'EcoCash',
+  innbucks: 'InnBucks',
+  card: 'Bank card',
+  cash: 'Cash'
+}
 
 export function renderOrders(orders) {
   if (!authStore.user) {
@@ -36,7 +42,7 @@ export function renderOrders(orders) {
                 </div>
                 <span class="order-status">${escapeHtml(order.status.replaceAll('_', ' '))}</span>
               </header>
-              <p class="order-date">${escapeHtml(new Date(order.created_at).toLocaleString())} · ${escapeHtml(order.payment_method)}</p>
+              <p class="order-date">${escapeHtml(new Date(order.created_at).toLocaleString())} · ${escapeHtml(paymentMethodNames[order.payment_method] || order.payment_method)}</p>
               ${order.customer ? `<p class="order-customer">${escapeHtml(order.customer.display_name)}${order.customer.account_type === 'business' ? ` · Contact: ${escapeHtml(order.customer.phone)}` : ''} · ${escapeHtml(order.customer.email)}</p>` : ''}
               <ul>
                 ${order.items.map((item) => `

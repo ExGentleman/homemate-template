@@ -746,6 +746,11 @@ main {
   color: #2563eb;
 }
 
+.cash-mark {
+  background: #f1f5f9;
+  color: #334155;
+}
+
 .payment-option strong,
 .payment-option small {
   display: block;

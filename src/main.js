@@ -278,7 +278,8 @@ function bindPageEvents() {
       const methodNames = {
         ecocash: 'EcoCash',
         innbucks: 'InnBucks',
-        card: 'bank card'
+        card: 'bank card',
+        cash: 'cash'
       }
       const paymentName = methodNames[selectedMethod]
       if (!paymentName) {
@@ -343,7 +344,9 @@ function bindPageEvents() {
           `Total: ${formatMoney(Number(order.subtotal))}`,
           `Preferred payment method: ${paymentName}`,
           '',
-          'Please confirm availability and send me the payment instructions. I will share payment confirmation here.'
+          selectedMethod === 'cash'
+            ? 'Please confirm availability and how cash payment can be arranged.'
+            : 'Please confirm availability and send me the payment instructions. I will share payment confirmation here.'
         ].join('\n')
         const whatsappUrl = `https://wa.me/263775072639?text=${encodeURIComponent(message)}`
 
