@@ -1,5 +1,11 @@
 import { requireSupabase } from '../lib/supabase.js'
 
+function isRecoveryCallback() {
+  const hashParams = new URLSearchParams(window.location.hash.slice(1))
+  const searchParams = new URLSearchParams(window.location.search)
+  return hashParams.get('type') === 'recovery' || searchParams.get('type') === 'recovery'
+}
+
 async function loadProfile(authUser) {
   const { data, error } = await requireSupabase()
     .from('profiles')
@@ -29,9 +35,13 @@ export const authStore = {
   isPasswordRecovery: false,
   async initialize() {
     const client = requireSupabase()
+    this.isPasswordRecovery = isRecoveryCallback()
     client.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
         this.isPasswordRecovery = true
+        if (window.location.pathname !== '/reset-password') {
+          window.history.replaceState(window.history.state, '', '/reset-password')
+        }
         window.dispatchEvent(new Event('auth-state-changed'))
       }
       if (event === 'SIGNED_OUT') {
@@ -44,6 +54,9 @@ export const authStore = {
     const { data, error } = await client.auth.getSession()
     if (error) throw new Error(`Unable to restore your session: ${error.message}`)
 
+    if (this.isPasswordRecovery && window.location.pathname !== '/reset-password') {
+      window.history.replaceState(window.history.state, '', '/reset-password')
+    }
     this.user = data.session && !this.isPasswordRecovery
       ? await loadProfile(data.session.user)
       : null
