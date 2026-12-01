@@ -63,6 +63,12 @@ export function renderCart() {
             <h3>Choose payment method</h3>
             <p>Your order details will open in WhatsApp. We’ll confirm payment instructions with you there.</p>
             <div class="payment-options" role="radiogroup" aria-label="Payment method">
+
+              <label class="payment-option">
+                <input type="radio" name="paymentMethod" value="cash" />
+                <span class="payment-mark cash-mark">C</span>
+                <span><strong>Cash</strong><small>Confirm cash payment details on WhatsApp</small></span>
+              </label>
               <label class="payment-option">
                 <input type="radio" name="paymentMethod" value="ecocash" />
                 <span class="payment-mark ecocash-mark">E</span>
@@ -78,11 +84,7 @@ export function renderCart() {
                 <span class="payment-mark card-mark">▰</span>
                 <span><strong>Bank card</strong><small>Visa or Mastercard</small></span>
               </label>
-              <label class="payment-option">
-                <input type="radio" name="paymentMethod" value="cash" />
-                <span class="payment-mark cash-mark">C</span>
-                <span><strong>Cash</strong><small>Confirm cash payment details on WhatsApp</small></span>
-              </label>
+              
             </div>
             <button class="checkout-continue" type="submit" disabled>Send order on WhatsApp</button>
             <p class="checkout-status" data-checkout-status role="status" aria-live="polite"></p>
