@@ -26,18 +26,27 @@ async function loadProfile(authUser) {
 
 export const authStore = {
   user: null,
+  isPasswordRecovery: false,
   async initialize() {
     const client = requireSupabase()
-    const { data, error } = await client.auth.getSession()
-    if (error) throw new Error(`Unable to restore your session: ${error.message}`)
-
-    this.user = data.session ? await loadProfile(data.session.user) : null
     client.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        this.isPasswordRecovery = true
+        window.dispatchEvent(new Event('auth-state-changed'))
+      }
       if (event === 'SIGNED_OUT') {
         this.user = null
+        this.isPasswordRecovery = false
         window.dispatchEvent(new Event('auth-state-changed'))
       }
     })
+
+    const { data, error } = await client.auth.getSession()
+    if (error) throw new Error(`Unable to restore your session: ${error.message}`)
+
+    this.user = data.session && !this.isPasswordRecovery
+      ? await loadProfile(data.session.user)
+      : null
   },
   async login(email, password) {
     const { data, error } = await requireSupabase().auth.signInWithPassword({
@@ -145,9 +154,32 @@ export const authStore = {
     const { error } = await requireSupabase().auth.updateUser({ password: newPassword })
     if (error) throw new Error(error.message)
   },
+  async requestPasswordReset(email) {
+    const normalizedEmail = String(email || '').trim().toLowerCase()
+    if (!normalizedEmail) throw new Error('Enter the email address on your account.')
+
+    const { error } = await requireSupabase().auth.resetPasswordForEmail(normalizedEmail, {
+      redirectTo: new URL('/reset-password', window.location.origin).toString()
+    })
+    if (error) throw new Error(error.message)
+  },
+  async completePasswordRecovery(newPassword) {
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      throw new Error('Your password must be at least 8 characters.')
+    }
+
+    const { data, error } = await requireSupabase().auth.updateUser({ password: newPassword })
+    if (error) throw new Error(error.message)
+    if (!data.user) throw new Error('Supabase did not return your account after the password update.')
+
+    this.user = await loadProfile(data.user)
+    this.isPasswordRecovery = false
+    return this.user
+  },
   async logout() {
     const { error } = await requireSupabase().auth.signOut()
     if (error) throw new Error(error.message)
     this.user = null
+    this.isPasswordRecovery = false
   }
 }

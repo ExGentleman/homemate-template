@@ -37,6 +37,7 @@ export function renderAuth() {
           <label>Password
             <input name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required />
           </label>
+          <a href="/reset-password" data-nav data-forgot-password>Forgot password?</a>
 
           <div class="auth-signup-fields" data-signup-fields hidden>
             <label><span data-phone-label>Contact number</span>
@@ -51,6 +52,42 @@ export function renderAuth() {
           <button type="submit" data-auth-submit>Sign in</button>
           <button type="button" data-auth-toggle>Create an account</button>
         </form>
+      </div>
+    </section>
+  `
+}
+
+export function renderPasswordReset() {
+  const isRecovery = authStore.isPasswordRecovery
+  return `
+    <section class="auth-page">
+      <div class="auth-card">
+        <p class="eyebrow">Account security</p>
+        <h3>Welcome to HOMEMATE</h3>
+        ${isRecovery ? `
+          <form class="auth-form" data-password-reset-form>
+            <h2>Choose a new password</h2>
+            <label>New password
+              <input name="password" type="password" autocomplete="new-password" minlength="8" required />
+            </label>
+            <label>Confirm new password
+              <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
+            </label>
+            <p class="form-message" data-password-reset-status role="status" aria-live="polite"></p>
+            <button type="submit">Update password</button>
+          </form>
+        ` : `
+          <form class="auth-form" data-password-reset-request>
+            <h2>Reset your password</h2>
+            <p>Enter the email address on your account and we’ll send you a reset link.</p>
+            <label>Email
+              <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            </label>
+            <p class="form-message" data-password-reset-status role="status" aria-live="polite"></p>
+            <button type="submit">Send reset link</button>
+            <a href="/login" data-nav>Back to sign in</a>
+          </form>
+        `}
       </div>
     </section>
   `

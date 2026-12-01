@@ -5,7 +5,7 @@ import { renderCart } from './pages/Cart.js'
 import { renderPlaceholder } from './pages/Placeholder.js'
 import { renderProductDetail } from './pages/ProductDetail.js'
 import { renderWishlist } from './pages/Wishlist.js'
-import { renderAuth, renderProfile } from './pages/Auth.js'
+import { renderAuth, renderPasswordReset, renderProfile } from './pages/Auth.js'
 import { renderAdminDashboard } from './pages/AdminDashboard.js'
 import { renderCustomerDashboard } from './pages/CustomerDashboard.js'
 import { renderOrders } from './pages/Orders.js'
@@ -37,6 +37,7 @@ const routes = {
   '/cart': renderCart,
   '/wishlist': renderWishlist,
   '/profile': renderProfile,
+  '/reset-password': renderPasswordReset,
   '/dashboard': renderCustomerDashboard,
   '/about-us': renderAbout,
   '/orders': () => renderPlaceholder('Loading orders'),
@@ -608,6 +609,7 @@ function bindPageEvents() {
     const title = authForm.querySelector('[data-auth-title]')
     const submitButton = authForm.querySelector('[data-auth-submit]')
     const toggleButton = authForm.querySelector('[data-auth-toggle]')
+    const forgotPasswordLink = authForm.querySelector('[data-forgot-password]')
     const accountTypeInput = authForm.querySelector('[data-account-type]')
 
     const updateSignupAccountFields = () => {
@@ -642,6 +644,7 @@ function bindPageEvents() {
     toggleButton.addEventListener('click', () => {
       const isSignup = authForm.dataset.mode !== 'signup'
       authForm.dataset.mode = isSignup ? 'signup' : 'login'
+      forgotPasswordLink.hidden = isSignup
       title.textContent = isSignup ? 'Create an account' : 'Sign in'
       submitButton.textContent = isSignup ? 'Create account' : 'Sign in'
       toggleButton.textContent = isSignup ? 'Sign in instead' : 'Create an account'
@@ -727,6 +730,58 @@ function bindPageEvents() {
           submitButton.disabled = false
           toggleButton.disabled = false
         }
+      }
+    })
+  }
+
+  const passwordResetRequestForm = document.querySelector('[data-password-reset-request]')
+  if (passwordResetRequestForm) {
+    passwordResetRequestForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      const status = passwordResetRequestForm.querySelector('[data-password-reset-status]')
+      const submitButton = passwordResetRequestForm.querySelector('[type="submit"]')
+      const email = new FormData(passwordResetRequestForm).get('email')?.toString() || ''
+
+      status.classList.remove('is-success')
+      status.textContent = ''
+      submitButton.disabled = true
+      try {
+        await authStore.requestPasswordReset(email)
+        status.classList.add('is-success')
+        status.textContent = 'If an account exists for that email, password reset instructions will arrive shortly.'
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'Unable to send a password reset link.'
+      } finally {
+        submitButton.disabled = false
+      }
+    })
+  }
+
+  const passwordResetForm = document.querySelector('[data-password-reset-form]')
+  if (passwordResetForm) {
+    passwordResetForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      const status = passwordResetForm.querySelector('[data-password-reset-status]')
+      const submitButton = passwordResetForm.querySelector('[type="submit"]')
+      const data = new FormData(passwordResetForm)
+      const password = data.get('password')?.toString() || ''
+      const confirmPassword = data.get('confirmPassword')?.toString() || ''
+
+      status.classList.remove('is-success')
+      status.textContent = ''
+      if (password !== confirmPassword) {
+        status.textContent = 'Passwords do not match.'
+        return
+      }
+
+      submitButton.disabled = true
+      try {
+        const user = await authStore.completePasswordRecovery(password)
+        navigate(user.role === 'admin' ? '/admin' : '/dashboard')
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'Unable to update your password.'
+      } finally {
+        submitButton.disabled = false
       }
     })
   }

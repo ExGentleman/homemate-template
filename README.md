@@ -22,7 +22,7 @@ Apply `supabase/migrations/202611240001_initial_store_backend.sql`, `supabase/mi
 
 The admin overview reads product, customer, order, pending WhatsApp follow-up, and uncancelled order-value totals from `admin_dashboard_stats()`. Order value is not revenue because payment is confirmed in WhatsApp, not by the website. Apply the second migration to the connected Supabase project to enable these live stats.
 
-In Supabase Authentication settings, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/**` as a redirect URL. Then start the app:
+In Supabase Authentication settings, set the Site URL to `http://localhost:3000` and add `http://localhost:3000/**` as a redirect URL. Add your production site's `/reset-password` URL to the allowed redirect URLs too, so password recovery links can return to the app. Customers can use **Forgot password?** on the sign-in form to request a reset email. Then start the app:
 
 ```powershell
 npm.cmd run dev
