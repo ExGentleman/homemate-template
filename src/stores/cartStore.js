@@ -55,5 +55,9 @@ export const cartStore = {
   removeItem(id) {
     this.items = this.items.filter((item) => item.id !== id)
     saveItems(this.items)
+  },
+  clear() {
+    this.items = []
+    saveItems(this.items)
   }
 }

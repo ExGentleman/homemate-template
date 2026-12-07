@@ -85,16 +85,25 @@ export function renderInvoice({ order, user, paymentName }) {
   `
 }
 
-export function renderCart() {
+export function renderCart(checkoutResult = null) {
   const items = cartStore.getDetailedItems()
   const itemCount = cartStore.getItemCount()
 
   if (!items.length) {
     return `
-      <section class="empty-state">
-        <h1>Your Cart is Empty</h1>
-        <p>Looks like you have not added anything to your cart yet.</p>
-        <a class="primary-action" href="/products" data-nav>Go shopping</a>
+      <section class="cart-page">
+        <section class="empty-state">
+          <h1>${checkoutResult ? 'Order placed successfully' : 'Your Cart is Empty'}</h1>
+          <p>${checkoutResult
+            ? `Order ${escapeHtml(checkoutResult.order.order_number)} is saved. ${checkoutResult.whatsappOpened ? 'Review the message in WhatsApp and press Send.' : 'Open WhatsApp to send your order details.'}`
+            : 'Looks like you have not added anything to your cart yet.'}</p>
+          ${checkoutResult?.cartClearWarning ? `<p role="alert">${escapeHtml(checkoutResult.cartClearWarning)}</p>` : ''}
+          ${checkoutResult && !checkoutResult.whatsappOpened ? `
+            <a class="primary-action" href="${escapeHtml(checkoutResult.whatsappUrl)}" target="_blank" rel="noopener noreferrer">Open your order in WhatsApp</a>
+          ` : ''}
+          <a class="primary-action" href="/products" data-nav>Go shopping</a>
+        </section>
+        ${checkoutResult ? `<div class="invoice-container" data-invoice-container>${renderInvoice(checkoutResult)}</div>` : ''}
       </section>
     `
   }
@@ -174,7 +183,6 @@ export function renderCart() {
           <a class="continue-link" href="/products" data-nav>Continue shopping</a>
         </aside>
       </div>
-      <div class="invoice-container" data-invoice-container></div>
     </section>
   `
 }

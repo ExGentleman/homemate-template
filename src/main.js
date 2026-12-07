@@ -1,7 +1,7 @@
 import { renderLayout } from './components/layout/Layout.js'
 import { renderHome } from './pages/Home.js'
 import { renderProducts } from './pages/Products.js'
-import { renderCart, renderInvoice } from './pages/Cart.js'
+import { renderCart } from './pages/Cart.js'
 import { renderPlaceholder } from './pages/Placeholder.js'
 import { renderProductDetail } from './pages/ProductDetail.js'
 import { renderWishlist } from './pages/Wishlist.js'
@@ -32,6 +32,7 @@ let activeAdminOrderNumber = ''
 let adminOrder = null
 let adminOrderError = ''
 let adminOrderLoading = false
+let lastCheckoutResult = null
 let lastMobileScrollY = 0
 let mobileNavbarScrollFrame = null
 let productDetailCarouselInterval = null
@@ -39,7 +40,7 @@ let productDetailCarouselInterval = null
 const routes = {
   '/': renderHome,
   '/products': renderProducts,
-  '/cart': renderCart,
+  '/cart': () => renderCart(lastCheckoutResult),
   '/wishlist': renderWishlist,
   '/profile': renderProfile,
   '/reset-password': renderPasswordReset,
@@ -116,6 +117,7 @@ export function renderApp() {
   }
 
   const app = document.querySelector('#app')
+  if (cartStore.getItemCount() > 0) lastCheckoutResult = null
   const orderNumber = getAdminOrderNumber(window.location.pathname)
   if (orderNumber && orderNumber !== activeAdminOrderNumber) {
     activeAdminOrderNumber = orderNumber
@@ -318,6 +320,10 @@ function bindLayoutEvents() {
 }
 
 function bindPageEvents() {
+  document.querySelectorAll('[data-print-invoice]').forEach((button) => {
+    button.addEventListener('click', () => window.print())
+  })
+
   const checkoutButton = document.querySelector('.checkout-button')
   const checkoutForm = document.querySelector('[data-checkout-form]')
   if (checkoutButton && checkoutForm) {
@@ -391,65 +397,63 @@ function bindPageEvents() {
       submitButton.disabled = true
       status.textContent = 'Saving your order securely...'
 
+      let order
       try {
-        const order = await createOrder({
+        order = await createOrder({
           orderNumber,
           paymentMethod: selectedMethod,
           items
         })
-        const invoiceContainer = document.querySelector('[data-invoice-container]')
-        if (invoiceContainer) {
-          invoiceContainer.innerHTML = renderInvoice({
-            order,
-            user: authStore.user,
-            paymentName
-          })
-          invoiceContainer.querySelector('[data-print-invoice]').addEventListener('click', () => window.print())
-        }
-        const orderLines = order.items.map((item) =>
-          `• ${item.quantity} × ${item.name} — ${formatMoney(Number(item.price) * item.quantity)}`
-        )
-        const message = [
-          'Hello Homemate! I’d like to place an order:',
-          `Order reference: ${order.order_number}`,
-          `Admin order link: ${adminOrderUrl}`,
-          '',
-          `Customer: ${customerName}`,
-          '',
-          ...orderLines,
-          '',
-          `Subtotal: ${formatMoney(Number(order.subtotal))}`,
-          'Shipping: Free',
-          `Total: ${formatMoney(Number(order.subtotal))}`,
-          `Preferred payment method: ${paymentName}`,
-          '',
-          selectedMethod === 'cash'
-            ? 'Please confirm availability and how cash payment can be arranged.'
-            : 'Please confirm availability and send me the payment instructions. I will share payment confirmation here.'
-        ].join('\n')
-        const whatsappUrl = `https://wa.me/263775072639?text=${encodeURIComponent(message)}`
-
-        if (whatsappWindow) {
-          whatsappWindow.location.href = whatsappUrl
-          status.textContent = `Order ${order.order_number} is saved. Review the message in WhatsApp and press Send. Your invoice is ready below.`
-        } else {
-          status.replaceChildren(
-            document.createTextNode(`Order ${order.order_number} is saved. Your invoice is ready below. `),
-            Object.assign(document.createElement('a'), {
-              href: whatsappUrl,
-              target: '_blank',
-              rel: 'noopener noreferrer',
-              textContent: 'Open your order in WhatsApp'
-            })
-          )
-        }
-        checkoutForm.dataset.orderCreated = 'true'
-        submitButton.textContent = 'Order saved'
       } catch (error) {
         if (whatsappWindow) whatsappWindow.close()
         status.textContent = error instanceof Error ? error.message : 'Unable to save your order.'
         submitButton.disabled = false
+        return
       }
+
+      let cartClearWarning = ''
+      try {
+        cartStore.clear()
+      } catch {
+        cartClearWarning = 'Your order was saved, but the saved cart could not be cleared. Please review the cart before placing another order.'
+      }
+
+      const orderLines = order.items.map((item) =>
+        `• ${item.quantity} × ${item.name} — ${formatMoney(Number(item.price) * item.quantity)}`
+      )
+      const message = [
+        'Hello Homemate! I’d like to place an order:',
+        `Order reference: ${order.order_number}`,
+        `Admin order link: ${adminOrderUrl}`,
+        '',
+        `Customer: ${customerName}`,
+        '',
+        ...orderLines,
+        '',
+        `Subtotal: ${formatMoney(Number(order.subtotal))}`,
+        'Shipping: Free',
+        `Total: ${formatMoney(Number(order.subtotal))}`,
+        `Preferred payment method: ${paymentName}`,
+        '',
+        selectedMethod === 'cash'
+          ? 'Please confirm availability and how cash payment can be arranged.'
+          : 'Please confirm availability and send me the payment instructions. I will share payment confirmation here.'
+      ].join('\n')
+      const whatsappUrl = `https://wa.me/263775072639?text=${encodeURIComponent(message)}`
+
+      lastCheckoutResult = {
+        order,
+        user: authStore.user,
+        paymentName,
+        whatsappUrl,
+        whatsappOpened: Boolean(whatsappWindow),
+        cartClearWarning
+      }
+
+      if (whatsappWindow) {
+        whatsappWindow.location.href = whatsappUrl
+      }
+      renderApp()
     })
   }
 
