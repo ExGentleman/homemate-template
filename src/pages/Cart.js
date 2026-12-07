@@ -65,7 +65,7 @@ export function renderCart() {
             <div class="payment-options" role="radiogroup" aria-label="Payment method">
 
               <label class="payment-option">
-                <input type="radio" name="paymentMethod" value="cash" />
+                <input type="radio" name="paymentMethod" value="cash on delivery" />
                 <span class="payment-mark cash-mark">C</span>
                 <span><strong>Cash On Delivery</strong><small>Confirm cash payment details on WhatsApp</small></span>
               </label>
