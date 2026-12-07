@@ -786,6 +786,204 @@ main {
   font-size: 0.8rem;
 }
 
+.invoice-container:empty {
+  display: none;
+}
+
+.invoice {
+  background: #fffdfa;
+  border: 1px solid #e8dfd7;
+  border-radius: 12px;
+  color: #34291f;
+  margin-top: 2rem;
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.invoice-actions {
+  align-items: center;
+  background: #f7f1e9;
+  border-radius: 8px;
+  color: #5e5147;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  padding: 0.9rem 1rem;
+}
+
+.invoice-actions p {
+  font-size: 0.9rem;
+}
+
+.invoice-print-button {
+  background: #c65a35;
+  border-radius: 6px;
+  color: #fff;
+  flex: 0 0 auto;
+  font-weight: 700;
+  padding: 0.6rem 1rem;
+}
+
+.invoice-print-button:hover {
+  background: #a84728;
+}
+
+.invoice-header {
+  align-items: flex-start;
+  border-bottom: 1px solid #e8dfd7;
+  display: flex;
+  gap: 2rem;
+  justify-content: space-between;
+  padding-bottom: 1.5rem;
+}
+
+.invoice-brand-name {
+  color: #34291f;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.invoice-brand-name span {
+  color: #c65a35;
+  font-size: 0.75rem;
+  vertical-align: top;
+}
+
+.invoice-brand > p:not(:first-child) {
+  color: #796a5f;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  margin-top: 0.25rem;
+}
+
+.invoice-title {
+  text-align: right;
+}
+
+.invoice-title > p,
+.invoice-parties h3 {
+  color: #a45b3e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.invoice-title h2 {
+  color: #34291f;
+  font-size: 1.3rem;
+  margin: 0.2rem 0;
+}
+
+.invoice-title span {
+  color: #796a5f;
+  font-size: 0.85rem;
+}
+
+.invoice-parties {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 1.5rem 0;
+}
+
+.invoice-parties section {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.invoice-parties h3 {
+  margin-bottom: 0.3rem;
+}
+
+.invoice-parties strong {
+  color: #34291f;
+}
+
+.invoice-parties span {
+  color: #796a5f;
+  font-size: 0.9rem;
+}
+
+.invoice-parties .invoice-payment-status {
+  color: #a45b3e;
+}
+
+.invoice-items {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.invoice-items th {
+  background: #f5eee5;
+  color: #5e5147;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 0.75rem;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.invoice-items th:not(:first-child),
+.invoice-items td:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.invoice-items td {
+  border-bottom: 1px solid #eee7df;
+  padding: 0.9rem 0.75rem;
+}
+
+.invoice-items td:first-child strong,
+.invoice-items td:first-child span {
+  display: block;
+}
+
+.invoice-items td:first-child span {
+  color: #796a5f;
+  font-size: 0.82rem;
+}
+
+.invoice-totals {
+  display: grid;
+  gap: 0.55rem;
+  margin: 1.25rem 0 0 auto;
+  max-width: 320px;
+}
+
+.invoice-totals p {
+  display: flex;
+  justify-content: space-between;
+}
+
+.invoice-total {
+  border-top: 1px solid #d9c9bb;
+  color: #34291f;
+  font-size: 1.1rem;
+  margin-top: 0.35rem;
+  padding-top: 0.8rem;
+}
+
+.invoice-footer {
+  border-top: 1px solid #e8dfd7;
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 2rem;
+  padding-top: 1rem;
+}
+
+.invoice-footer strong {
+  color: #a45b3e;
+}
+
+.invoice-footer span {
+  color: #796a5f;
+  font-size: 0.82rem;
+}
+
 .continue-link {
   color: #6f7582;
   display: block;
@@ -3560,6 +3758,46 @@ main {
   }
 
   .fashion-links::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+    size: A4;
+  }
+
+  body,
+  .app,
+  main,
+  .cart-page {
+    background: #fff;
+    height: auto;
+    margin: 0;
+    min-height: 0;
+    padding: 0;
+    width: 100%;
+  }
+
+  .fashion-header,
+  .footer,
+  .cart-page > :not([data-invoice-container]) {
+    display: none !important;
+  }
+
+  .invoice-container {
+    display: block !important;
+  }
+
+  .invoice {
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .invoice-actions {
     display: none;
   }
 }

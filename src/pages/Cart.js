@@ -3,6 +3,88 @@ import { escapeHtml } from '../utils/html.js'
 
 const money = (value) => `$${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
 
+export function renderInvoice({ order, user, paymentName }) {
+  const customerName = user.accountType === 'business'
+    ? user.businessName
+    : `${user.firstName || ''} ${user.lastName || ''}`.trim()
+  const issuedDate = new Date(order.created_at || Date.now()).toLocaleDateString('en-ZW', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+
+  return `
+    <article class="invoice" data-invoice>
+      <div class="invoice-actions" data-invoice-actions>
+        <p>Your order is saved. Print or save a copy of your invoice.</p>
+        <button class="invoice-print-button" type="button" data-print-invoice>Print invoice</button>
+      </div>
+
+      <header class="invoice-header">
+        <div class="invoice-brand">
+          <p class="invoice-brand-name">HOMEMATE<span>™</span></p>
+          <p>WE DELIVER WHAT WE PROMISE</p>
+          <p>+263 775 072 639 · +263 788 704 849</p>
+        </div>
+        <div class="invoice-title">
+          <p>ORDER INVOICE</p>
+          <h2>${escapeHtml(order.order_number)}</h2>
+          <span>Issued ${escapeHtml(issuedDate)}</span>
+        </div>
+      </header>
+
+      <div class="invoice-parties">
+        <section>
+          <h3>INVOICE TO</h3>
+          <strong>${escapeHtml(customerName || user.displayName || user.email)}</strong>
+          <span>${escapeHtml(user.email)}</span>
+          ${user.phone ? `<span>${escapeHtml(user.phone)}</span>` : ''}
+        </section>
+        <section>
+          <h3>PAYMENT</h3>
+          <strong>${escapeHtml(paymentName)}</strong>
+          <span class="invoice-payment-status">Payment pending confirmation</span>
+        </section>
+      </div>
+
+      <table class="invoice-items">
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Unit price</th>
+            <th scope="col">Qty</th>
+            <th scope="col">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${order.items.map((item) => `
+            <tr>
+              <td>
+                <strong>${escapeHtml(item.name)}</strong>
+                ${item.variant ? `<span>${escapeHtml(item.variant)}</span>` : ''}
+              </td>
+              <td>${money(Number(item.price))}</td>
+              <td>${Number(item.quantity)}</td>
+              <td>${money(Number(item.price) * Number(item.quantity))}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div class="invoice-totals">
+        <p><span>Subtotal</span><strong>${money(Number(order.subtotal))}</strong></p>
+        <p><span>Shipping</span><strong>Free</strong></p>
+        <p class="invoice-total"><span>Total due</span><strong>${money(Number(order.subtotal))}</strong></p>
+      </div>
+
+      <footer class="invoice-footer">
+        <strong>Thank you for shopping with Homemate.</strong>
+        <span>Please keep this invoice for your records. Payment is not confirmed until acknowledged by our team.</span>
+      </footer>
+    </article>
+  `
+}
+
 export function renderCart() {
   const items = cartStore.getDetailedItems()
   const itemCount = cartStore.getItemCount()
@@ -65,7 +147,7 @@ export function renderCart() {
             <div class="payment-options" role="radiogroup" aria-label="Payment method">
 
               <label class="payment-option">
-                <input type="radio" name="paymentMethod" value="cash on delivery" />
+                <input type="radio" name="paymentMethod" value="cash" />
                 <span class="payment-mark cash-mark">C</span>
                 <span><strong>Cash On Delivery</strong><small>Confirm cash payment details on WhatsApp</small></span>
               </label>
@@ -92,6 +174,7 @@ export function renderCart() {
           <a class="continue-link" href="/products" data-nav>Continue shopping</a>
         </aside>
       </div>
+      <div class="invoice-container" data-invoice-container></div>
     </section>
   `
 }

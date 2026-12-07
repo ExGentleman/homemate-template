@@ -1,7 +1,7 @@
 import { renderLayout } from './components/layout/Layout.js'
 import { renderHome } from './pages/Home.js'
 import { renderProducts } from './pages/Products.js'
-import { renderCart } from './pages/Cart.js'
+import { renderCart, renderInvoice } from './pages/Cart.js'
 import { renderPlaceholder } from './pages/Placeholder.js'
 import { renderProductDetail } from './pages/ProductDetail.js'
 import { renderWishlist } from './pages/Wishlist.js'
@@ -279,7 +279,7 @@ function bindPageEvents() {
         ecocash: 'EcoCash',
         innbucks: 'InnBucks',
         card: 'bank card',
-        cash: 'cash'
+        cash: 'Cash on delivery'
       }
       const paymentName = methodNames[selectedMethod]
       if (!paymentName) {
@@ -328,6 +328,15 @@ function bindPageEvents() {
           paymentMethod: selectedMethod,
           items
         })
+        const invoiceContainer = document.querySelector('[data-invoice-container]')
+        if (invoiceContainer) {
+          invoiceContainer.innerHTML = renderInvoice({
+            order,
+            user: authStore.user,
+            paymentName
+          })
+          invoiceContainer.querySelector('[data-print-invoice]').addEventListener('click', () => window.print())
+        }
         const orderLines = order.items.map((item) =>
           `• ${item.quantity} × ${item.name} — ${formatMoney(Number(item.price) * item.quantity)}`
         )
@@ -352,10 +361,10 @@ function bindPageEvents() {
 
         if (whatsappWindow) {
           whatsappWindow.location.href = whatsappUrl
-          status.textContent = `Order ${order.order_number} is saved. Review the message in WhatsApp and press Send.`
+          status.textContent = `Order ${order.order_number} is saved. Review the message in WhatsApp and press Send. Your invoice is ready below.`
         } else {
           status.replaceChildren(
-            document.createTextNode(`Order ${order.order_number} is saved. `),
+            document.createTextNode(`Order ${order.order_number} is saved. Your invoice is ready below. `),
             Object.assign(document.createElement('a'), {
               href: whatsappUrl,
               target: '_blank',
