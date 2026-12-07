@@ -9,11 +9,12 @@ import { renderAuth, renderPasswordReset, renderProfile } from './pages/Auth.js'
 import { renderAdminDashboard } from './pages/AdminDashboard.js'
 import { renderCustomerDashboard } from './pages/CustomerDashboard.js'
 import { renderOrders } from './pages/Orders.js'
+import { renderAdminOrder } from './pages/AdminOrder.js'
 import { renderAbout } from './pages/About.js'
 import { addProduct, initializeProducts, products, removeProduct, updateProduct } from './data/products.js'
 import { listCustomers } from './data/customers.js'
 import { fetchAdminStats } from './data/adminStats.js'
-import { cancelOrder, createOrder, listOrders } from './data/orders.js'
+import { cancelOrder, createOrder, deleteOrder, getOrderDetails, listOrders, updateOrderStatus } from './data/orders.js'
 import { cartStore } from './stores/cartStore.js'
 import { wishlistStore } from './stores/wishlistStore.js'
 import { authStore } from './stores/authStore.js'
@@ -27,6 +28,10 @@ let editingProductId = null
 let adminCustomers = null
 let adminCustomersError = ''
 let adminCustomersLoading = false
+let activeAdminOrderNumber = ''
+let adminOrder = null
+let adminOrderError = ''
+let adminOrderLoading = false
 let lastMobileScrollY = 0
 let mobileNavbarScrollFrame = null
 let productDetailCarouselInterval = null
@@ -58,10 +63,38 @@ const routes = {
 
 function getRoute() {
   const path = window.location.pathname
+  if (path.startsWith('/admin/orders/')) {
+    const orderNumber = getAdminOrderNumber(path)
+    return () => {
+      if (authStore.user?.role !== 'admin') {
+        return renderAdminOrder(null, { returnPath: window.location.pathname })
+      }
+      if (!orderNumber) return renderPlaceholder('Invalid order link')
+      return renderAdminOrder(
+        activeAdminOrderNumber === orderNumber ? adminOrder : null,
+        {
+          loading: activeAdminOrderNumber === orderNumber && adminOrderLoading,
+          error: activeAdminOrderNumber === orderNumber ? adminOrderError : ''
+        }
+      )
+    }
+  }
   if (path.startsWith('/products/')) {
     return () => renderProductDetail(decodeURIComponent(path.replace('/products/', '')))
   }
   return routes[path] || renderHome
+}
+
+function getAdminOrderNumber(path) {
+  const prefix = '/admin/orders/'
+  if (!path.startsWith(prefix)) return null
+  const encodedOrderNumber = path.slice(prefix.length)
+  if (!encodedOrderNumber || encodedOrderNumber.includes('/')) return ''
+  try {
+    return decodeURIComponent(encodedOrderNumber)
+  } catch {
+    return ''
+  }
 }
 
 export function navigate(path) {
@@ -83,6 +116,13 @@ export function renderApp() {
   }
 
   const app = document.querySelector('#app')
+  const orderNumber = getAdminOrderNumber(window.location.pathname)
+  if (orderNumber && orderNumber !== activeAdminOrderNumber) {
+    activeAdminOrderNumber = orderNumber
+    adminOrder = null
+    adminOrderError = ''
+    adminOrderLoading = false
+  }
   const isHome = window.location.pathname === '/'
   app.innerHTML = renderLayout(getRoute()(), {
     admin: window.location.pathname === '/admin',
@@ -111,6 +151,7 @@ export function renderApp() {
     loadAdminCustomers()
   }
   if (window.location.pathname === '/orders') loadOrdersPage()
+  if (orderNumber && authStore.user?.role === 'admin') loadAdminOrderPage(orderNumber)
 }
 
 function setupMobileNavbarAutoHide() {
@@ -218,6 +259,30 @@ async function loadOrdersPage() {
   }
 }
 
+async function loadAdminOrderPage(orderNumber, force = false) {
+  if (authStore.user?.role !== 'admin' || adminOrderLoading) return
+  if (!force && activeAdminOrderNumber === orderNumber && (adminOrder || adminOrderError)) return
+
+  activeAdminOrderNumber = orderNumber
+  adminOrder = null
+  adminOrderError = ''
+  adminOrderLoading = true
+  renderApp()
+  try {
+    const loadedOrder = await getOrderDetails(orderNumber)
+    if (activeAdminOrderNumber === orderNumber) adminOrder = loadedOrder
+  } catch (error) {
+    if (activeAdminOrderNumber === orderNumber) {
+      adminOrderError = error instanceof Error ? error.message : 'Unable to load order details.'
+    }
+  } finally {
+    if (activeAdminOrderNumber === orderNumber) {
+      adminOrderLoading = false
+      if (getAdminOrderNumber(window.location.pathname) === orderNumber) renderApp()
+    }
+  }
+}
+
 function bindLayoutEvents() {
   document.querySelectorAll('[data-nav]').forEach((link) => {
     link.addEventListener('click', (event) => {
@@ -315,6 +380,10 @@ function bindPageEvents() {
         String(now.getDate()).padStart(2, '0')
       ].join('')
       const orderNumber = `HM-${dateCode}-${crypto.randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase()}`
+      const adminOrderUrl = new URL(
+        `/admin/orders/${encodeURIComponent(orderNumber)}`,
+        window.location.origin
+      ).toString()
       const whatsappWindow = window.open('about:blank', '_blank')
       if (whatsappWindow) {
         whatsappWindow.opener = null
@@ -343,6 +412,7 @@ function bindPageEvents() {
         const message = [
           'Hello Homemate! I’d like to place an order:',
           `Order reference: ${order.order_number}`,
+          `Admin order link: ${adminOrderUrl}`,
           '',
           `Customer: ${customerName}`,
           '',
@@ -382,6 +452,54 @@ function bindPageEvents() {
       }
     })
   }
+
+  const adminOrderStatusForm = document.querySelector('[data-admin-order-status-form]')
+  if (adminOrderStatusForm) {
+    adminOrderStatusForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      const status = document.querySelector('[data-admin-order-action-status]')
+      const saveButton = adminOrderStatusForm.querySelector('[type="submit"]')
+      const selectedStatus = new FormData(adminOrderStatusForm).get('status')?.toString()
+      if (!selectedStatus) return
+
+      saveButton.disabled = true
+      status.textContent = 'Saving payment status...'
+      try {
+        const updatedOrder = await updateOrderStatus(adminOrderStatusForm.dataset.orderNumber, selectedStatus)
+        if (activeAdminOrderNumber === updatedOrder.order_number) {
+          adminOrder = updatedOrder
+          const statusLabel = document.querySelector('[data-admin-order-status-label]')
+          if (statusLabel) {
+            statusLabel.className = `order-status order-status-${updatedOrder.status}`
+            statusLabel.textContent =
+              { pending: 'Pending', paid: 'Paid', failed: 'Failed' }[updatedOrder.status] || updatedOrder.status
+          }
+          status.textContent = 'Payment status updated.'
+        }
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'Unable to update order status.'
+      } finally {
+        saveButton.disabled = false
+      }
+    })
+  }
+
+  document.querySelectorAll('[data-delete-order]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!window.confirm('Delete this order permanently? This cannot be undone.')) return
+
+      const status = document.querySelector('[data-admin-order-action-status]')
+      button.disabled = true
+      status.textContent = 'Deleting order...'
+      try {
+        await deleteOrder(button.dataset.deleteOrder)
+        navigate('/orders')
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'Unable to delete order.'
+        button.disabled = false
+      }
+    })
+  })
 
   document.querySelectorAll('[data-admin-view]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -733,7 +851,14 @@ function bindPageEvents() {
             String(data.get('email') || ''),
             password
           )
-          navigate(user.role === 'admin' ? '/admin' : '/dashboard')
+          const returnPath = new URLSearchParams(window.location.search).get('next')
+          const adminOrderPath = /^\/admin\/orders\/[^/?#]+$/.test(returnPath || '')
+          const destination = user.role === 'admin' && adminOrderPath
+            ? returnPath
+            : user.role === 'admin'
+              ? '/admin'
+              : '/dashboard'
+          navigate(destination)
         }
       } catch (error) {
         status.textContent = error instanceof Error ? error.message : 'Unable to continue.'
