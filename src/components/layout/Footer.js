@@ -15,7 +15,7 @@ export function renderFooter() {
               <span class="homemate-tagline">WE DELIVER WHAT WE PROMISE</span>
             </span>
           </a>
-          <span class="footer-copyright">&copy; 2026 Homemate&trade;</span>
+          <span class="footer-copyright">&copy; 2026 Homemate&trade; by ExGentleman Technologies </span>
         </div>
 
         <div class="footer-care">
@@ -25,10 +25,10 @@ export function renderFooter() {
           </div>
 
         <div class="social-links" aria-label="Social handles">
-            <a href="https://facebook.com/homemate%20kitchenware" title="Facebook" aria-label="Facebook" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-f"></i></a>
-            <a href="https://instagram.com/homematee" title="Instagram" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram"></i></a>
-            <a href="https://x.com/homematee" title="X" aria-label="X" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-x-twitter"></i></a>
-            <a href="https://tiktok.com/@homematee" title="TikTok" aria-label="TikTok" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-tiktok"></i></a>
+            <a href="https://facebook.com" title="Facebook" aria-label="Facebook" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-facebook-f"></i></a>
+            <a href="https://instagram.com" title="Instagram" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram"></i></a>
+            <a href="https://x.com" title="X" aria-label="X" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-x-twitter"></i></a>
+            <a href="https://tiktok.com" title="TikTok" aria-label="TikTok" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-tiktok"></i></a>
             <a href="https://wa.me/263775072639" title="WhatsApp" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i></a>
           </div>
       </div>

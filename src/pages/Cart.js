@@ -67,7 +67,7 @@ export function renderCart() {
               <label class="payment-option">
                 <input type="radio" name="paymentMethod" value="cash" />
                 <span class="payment-mark cash-mark">C</span>
-                <span><strong>Cash</strong><small>Confirm cash payment details on WhatsApp</small></span>
+                <span><strong>Cash On Delivery</strong><small>Confirm cash payment details on WhatsApp</small></span>
               </label>
               <label class="payment-option">
                 <input type="radio" name="paymentMethod" value="ecocash" />
