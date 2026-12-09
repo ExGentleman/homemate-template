@@ -61,7 +61,7 @@ export function renderInvoice({ order, user, paymentName }) {
             <tr>
               <td>
                 <strong>${escapeHtml(item.name)}</strong>
-                ${item.variant ? `<span>${escapeHtml(item.variant)}</span>` : ''}
+                
               </td>
               <td>${money(Number(item.price))}</td>
               <td>${Number(item.quantity)}</td>
