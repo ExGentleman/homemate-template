@@ -95,10 +95,10 @@ export function renderCart(checkoutResult = null) {
         <section class="empty-state">
           <h1>${checkoutResult ? 'Order placed successfully' : 'Your Cart is Empty'}</h1>
           <p>${checkoutResult
-            ? `Order ${escapeHtml(checkoutResult.order.order_number)} is saved. ${checkoutResult.whatsappOpened ? 'Review the message in WhatsApp and press Send.' : 'Open WhatsApp to send your order details.'}`
+            ? `Order ${escapeHtml(checkoutResult.order.order_number)} is saved. Review your invoice, then open WhatsApp to send your order details.`
             : 'Looks like you have not added anything to your cart yet.'}</p>
           ${checkoutResult?.cartClearWarning ? `<p role="alert">${escapeHtml(checkoutResult.cartClearWarning)}</p>` : ''}
-          ${checkoutResult && !checkoutResult.whatsappOpened ? `
+          ${checkoutResult ? `
             <a class="primary-action" href="${escapeHtml(checkoutResult.whatsappUrl)}" target="_blank" rel="noopener noreferrer">Open your order in WhatsApp</a>
           ` : ''}
           <a class="primary-action" href="/products" data-nav>Go shopping</a>
@@ -152,7 +152,7 @@ export function renderCart(checkoutResult = null) {
           <button class="checkout-button">Proceed to Checkout</button>
           <form class="checkout-methods" data-checkout-form hidden>
             <h3>Choose payment method</h3>
-            <p>Your order details will open in WhatsApp. We’ll confirm payment instructions with you there.</p>
+            <p>Save your order and review the invoice first. You can then open WhatsApp to send the order details.</p>
             <div class="payment-options" role="radiogroup" aria-label="Payment method">
 
               <label class="payment-option">
@@ -177,7 +177,7 @@ export function renderCart(checkoutResult = null) {
               </label>
               
             </div>
-            <button class="checkout-continue" type="submit" disabled>Send order on WhatsApp</button>
+            <button class="checkout-continue" type="submit" disabled>Create order &amp; view invoice</button>
             <p class="checkout-status" data-checkout-status role="status" aria-live="polite"></p>
           </form>
           <a class="continue-link" href="/products" data-nav>Continue shopping</a>

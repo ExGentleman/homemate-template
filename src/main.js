@@ -390,10 +390,6 @@ function bindPageEvents() {
         `/admin/orders/${encodeURIComponent(orderNumber)}`,
         window.location.origin
       ).toString()
-      const whatsappWindow = window.open('about:blank', '_blank')
-      if (whatsappWindow) {
-        whatsappWindow.opener = null
-      }
       submitButton.disabled = true
       status.textContent = 'Saving your order securely...'
 
@@ -405,7 +401,6 @@ function bindPageEvents() {
           items
         })
       } catch (error) {
-        if (whatsappWindow) whatsappWindow.close()
         status.textContent = error instanceof Error ? error.message : 'Unable to save your order.'
         submitButton.disabled = false
         return
@@ -446,13 +441,9 @@ function bindPageEvents() {
         user: authStore.user,
         paymentName,
         whatsappUrl,
-        whatsappOpened: Boolean(whatsappWindow),
         cartClearWarning
       }
 
-      if (whatsappWindow) {
-        whatsappWindow.location.href = whatsappUrl
-      }
       renderApp()
     })
   }
