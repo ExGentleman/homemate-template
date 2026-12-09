@@ -99,7 +99,7 @@ export function renderCart(checkoutResult = null) {
             : 'Looks like you have not added anything to your cart yet.'}</p>
           ${checkoutResult?.cartClearWarning ? `<p role="alert">${escapeHtml(checkoutResult.cartClearWarning)}</p>` : ''}
           ${checkoutResult ? `
-            <a class="primary-action" href="${escapeHtml(checkoutResult.whatsappUrl)}" target="_blank" rel="noopener noreferrer">Open your order in WhatsApp</a>
+            <a class="primary-action" href="${escapeHtml(checkoutResult.whatsappUrl)}" target="_blank" rel="noopener noreferrer">Send order in WhatsApp</a>
           ` : ''}
           <a class="primary-action" href="/products" data-nav>Go shopping</a>
         </section>
