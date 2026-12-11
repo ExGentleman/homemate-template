@@ -15,7 +15,12 @@ export function renderFooter() {
               <span class="homemate-tagline">WE DELIVER WHAT WE PROMISE</span>
             </span>
           </a>
-          <span class="footer-copyright">&copy; 2026 Homemate&trade; by ExGentleman Technologies </span>
+
+          <span class="footer-copyright">
+              <a href="https://exg-technologies.vercel.app" target="_blank" rel="noopener noreferrer">
+                &copy; 2026 Homemate&trade; by ExGentleman Technologies
+                  </a>
+          </span>
         </div>
 
         <div class="footer-care">
