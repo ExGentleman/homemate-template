@@ -238,6 +238,7 @@ async function loadOrdersPage() {
     if (window.location.pathname !== '/orders') return
     main.innerHTML = renderOrders(orders)
     bindLayoutEvents()
+    bindInvoiceDownloadButtons(main)
     main.querySelectorAll('[data-cancel-order]').forEach((button) => {
       button.addEventListener('click', async () => {
         if (!window.confirm('Cancel this order? This cannot be undone.')) return
@@ -320,8 +321,8 @@ function bindLayoutEvents() {
   }
 }
 
-function bindPageEvents() {
-  const invoiceButtons = document.querySelectorAll('[data-download-invoice]')
+function bindInvoiceDownloadButtons(root = document) {
+  const invoiceButtons = root.querySelectorAll('[data-download-invoice]')
   invoiceButtons.forEach((button) => {
     button.addEventListener('click', () => {
       const status = button.closest('[data-invoice]')?.querySelector('[data-invoice-download-status]')
@@ -337,6 +338,10 @@ function bindPageEvents() {
       }
     })
   })
+}
+
+function bindPageEvents() {
+  bindInvoiceDownloadButtons()
 
   const checkoutButton = document.querySelector('.checkout-button')
   const checkoutForm = document.querySelector('[data-checkout-form]')
