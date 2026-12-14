@@ -320,22 +320,38 @@ function bindLayoutEvents() {
 }
 
 function bindPageEvents() {
-  document.querySelectorAll('[data-print-invoice]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const orderCard = button.closest('.order-card')
-      if (orderCard) {
-        const app = document.querySelector('.app')
-        app?.classList.add('is-printing-order-invoice')
-        orderCard.classList.add('is-printing-invoice')
-        window.addEventListener('afterprint', () => {
-          app?.classList.remove('is-printing-order-invoice')
-          orderCard.classList.remove('is-printing-invoice')
-        }, { once: true })
-      }
-
-      window.print()
+  const invoiceButtons = document.querySelectorAll('[data-download-invoice]')
+  if (invoiceButtons.length) {
+    import('./utils/invoicePdf.js').then(({ downloadInvoicePdf }) => {
+      invoiceButtons.forEach((button) => {
+        if (!button.isConnected) return
+        button.disabled = false
+        button.addEventListener('click', () => {
+          const status = button.closest('[data-invoice]')?.querySelector('[data-invoice-download-status]')
+          try {
+            downloadInvoicePdf(JSON.parse(button.dataset.downloadInvoice))
+            if (status) status.textContent = 'Invoice download started.'
+          } catch (error) {
+            if (status) {
+              status.textContent = error instanceof Error
+                ? `Unable to download invoice: ${error.message}`
+                : 'Unable to download invoice.'
+            }
+          }
+        })
+      })
+    }).catch((error) => {
+      invoiceButtons.forEach((button) => {
+        if (!button.isConnected) return
+        const status = button.closest('[data-invoice]')?.querySelector('[data-invoice-download-status]')
+        if (status) {
+          status.textContent = error instanceof Error
+            ? `Unable to prepare invoice download: ${error.message}`
+            : 'Unable to prepare invoice download.'
+        }
+      })
     })
-  })
+  }
 
   const checkoutButton = document.querySelector('.checkout-button')
   const checkoutForm = document.querySelector('[data-checkout-form]')

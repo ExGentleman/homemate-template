@@ -815,7 +815,7 @@ main {
   font-size: 0.9rem;
 }
 
-.invoice-print-button {
+.invoice-download-button {
   background: #c65a35;
   border-radius: 6px;
   color: #fff;
@@ -824,8 +824,13 @@ main {
   padding: 0.6rem 1rem;
 }
 
-.invoice-print-button:hover {
+.invoice-download-button:hover {
   background: #a84728;
+}
+
+.invoice-download-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .invoice-header {
@@ -3968,58 +3973,6 @@ main {
 
   .fashion-links::-webkit-scrollbar {
     display: none;
-  }
-}
-
-@media print {
-  @page {
-    margin: 14mm;
-    size: A4;
-  }
-
-  body,
-  .app,
-  main,
-  .cart-page {
-    background: #fff;
-    height: auto;
-    margin: 0;
-    min-height: 0;
-    padding: 0;
-    width: 100%;
-  }
-
-  .fashion-header,
-  .footer,
-  .cart-page > :not([data-invoice-container]) {
-    display: none !important;
-  }
-
-  .invoice-container {
-    display: block !important;
-  }
-
-  .invoice {
-    border: 0;
-    border-radius: 0;
-    margin: 0;
-    padding: 0;
-  }
-
-  .invoice-actions {
-    display: none;
-  }
-
-  .app.is-printing-order-invoice .orders-page > :not(.orders-list),
-  .app.is-printing-order-invoice .orders-list > .order-card:not(.is-printing-invoice),
-  .app.is-printing-order-invoice .order-card.is-printing-invoice > :not(.order-invoice-details),
-  .app.is-printing-order-invoice .order-invoice-details > summary {
-    display: none !important;
-  }
-
-  .app.is-printing-order-invoice .orders-page {
-    max-width: none;
-    padding: 0;
   }
 }
 

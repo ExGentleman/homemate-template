@@ -4,6 +4,24 @@ import { escapeHtml } from '../utils/html.js'
 const money = (value) => `$${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
 
 export function renderInvoice({ order, user, paymentName }) {
+  const downloadPayload = escapeHtml(JSON.stringify({
+    order: {
+      order_number: order.order_number,
+      created_at: order.created_at,
+      items: order.items.map(({ name, quantity, price }) => ({ name, quantity, price })),
+      subtotal: order.subtotal
+    },
+    user: {
+      accountType: user.accountType,
+      businessName: user.businessName,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      displayName: user.displayName,
+      email: user.email,
+      phone: user.phone
+    },
+    paymentName
+  }))
   const customerName = user.accountType === 'business'
     ? user.businessName
     : `${user.firstName || ''} ${user.lastName || ''}`.trim()
@@ -16,8 +34,8 @@ export function renderInvoice({ order, user, paymentName }) {
   return `
     <article class="invoice" data-invoice>
       <div class="invoice-actions" data-invoice-actions>
-        <p>Your order is saved. Print or save a copy of your invoice.</p>
-        <button class="invoice-print-button" type="button" data-print-invoice>Print invoice</button>
+        <p data-invoice-download-status role="status" aria-live="polite">Preparing your invoice download...</p>
+        <button class="invoice-download-button" type="button" data-download-invoice="${downloadPayload}" disabled>Download invoice</button>
       </div>
 
       <header class="invoice-header">
