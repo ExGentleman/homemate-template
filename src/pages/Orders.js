@@ -1,4 +1,5 @@
 import { authStore } from '../stores/authStore.js'
+import { renderInvoice } from './Cart.js'
 import { escapeHtml } from '../utils/html.js'
 
 const money = (value) => `$${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
@@ -25,6 +26,21 @@ const orderStatusClasses = {
   cancelled: 'cancelled'
 }
 
+function getInvoiceUser(order) {
+  if (authStore.user.role !== 'admin') return authStore.user
+  if (!order.customer) return null
+
+  return {
+    accountType: order.customer.account_type,
+    businessName: order.customer.business_name,
+    firstName: order.customer.first_name,
+    lastName: order.customer.last_name,
+    displayName: order.customer.display_name,
+    email: order.customer.email,
+    phone: order.customer.phone
+  }
+}
+
 export function renderOrders(orders) {
   if (!authStore.user) {
     return `
@@ -49,7 +65,9 @@ export function renderOrders(orders) {
 
       ${orders.length ? `
         <div class="orders-list">
-          ${orders.map((order) => `
+          ${orders.map((order) => {
+            const invoiceUser = getInvoiceUser(order)
+            return `
             <article class="order-card">
               <header>
                 <div>
@@ -69,6 +87,18 @@ export function renderOrders(orders) {
                 `).join('')}
               </ul>
               <footer><span>Total · shipping free</span><strong>${money(order.subtotal)}</strong></footer>
+              ${invoiceUser ? `
+                <details class="order-invoice-details">
+                  <summary>View invoice</summary>
+                  <div class="invoice-container" data-invoice-container>
+                    ${renderInvoice({
+                      order,
+                      user: invoiceUser,
+                      paymentName: paymentMethodNames[order.payment_method] || order.payment_method
+                    })}
+                  </div>
+                </details>
+              ` : ''}
               ${authStore.user.role === 'admin' ? `
                 <a class="admin-order-link" href="/admin/orders/${encodeURIComponent(order.order_number)}" data-nav>View order details</a>
               ` : ''}
@@ -79,7 +109,8 @@ export function renderOrders(orders) {
                 </div>
               ` : ''}
             </article>
-          `).join('')}
+          `
+          }).join('')}
         </div>
       ` : `
         <section class="empty-state">

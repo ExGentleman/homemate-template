@@ -1841,6 +1841,16 @@ main {
   padding-top: 0.9rem;
 }
 
+.order-invoice-details {
+  margin-top: 1rem;
+}
+
+.order-invoice-details > summary {
+  color: #0f766e;
+  cursor: pointer;
+  font-weight: 700;
+}
+
 .order-cancel-actions {
   align-items: center;
   display: flex;
@@ -3998,6 +4008,18 @@ main {
 
   .invoice-actions {
     display: none;
+  }
+
+  .app.is-printing-order-invoice .orders-page > :not(.orders-list),
+  .app.is-printing-order-invoice .orders-list > .order-card:not(.is-printing-invoice),
+  .app.is-printing-order-invoice .order-card.is-printing-invoice > :not(.order-invoice-details),
+  .app.is-printing-order-invoice .order-invoice-details > summary {
+    display: none !important;
+  }
+
+  .app.is-printing-order-invoice .orders-page {
+    max-width: none;
+    padding: 0;
   }
 }
 

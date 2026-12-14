@@ -321,7 +321,20 @@ function bindLayoutEvents() {
 
 function bindPageEvents() {
   document.querySelectorAll('[data-print-invoice]').forEach((button) => {
-    button.addEventListener('click', () => window.print())
+    button.addEventListener('click', () => {
+      const orderCard = button.closest('.order-card')
+      if (orderCard) {
+        const app = document.querySelector('.app')
+        app?.classList.add('is-printing-order-invoice')
+        orderCard.classList.add('is-printing-invoice')
+        window.addEventListener('afterprint', () => {
+          app?.classList.remove('is-printing-order-invoice')
+          orderCard.classList.remove('is-printing-invoice')
+        }, { once: true })
+      }
+
+      window.print()
+    })
   })
 
   const checkoutButton = document.querySelector('.checkout-button')
@@ -445,6 +458,7 @@ function bindPageEvents() {
       }
 
       renderApp()
+      window.scrollTo(0, 0)
     })
   }
 
