@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.homemateinterprises.co.zw/sitemap.xml
