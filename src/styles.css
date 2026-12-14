@@ -828,11 +828,6 @@ main {
   background: #a84728;
 }
 
-.invoice-download-button:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-
 .invoice-header {
   align-items: flex-start;
   border-bottom: 1px solid #e8dfd7;

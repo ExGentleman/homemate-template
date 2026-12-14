@@ -34,8 +34,8 @@ export function renderInvoice({ order, user, paymentName }) {
   return `
     <article class="invoice" data-invoice>
       <div class="invoice-actions" data-invoice-actions>
-        <p data-invoice-download-status role="status" aria-live="polite">Preparing your invoice download...</p>
-        <button class="invoice-download-button" type="button" data-download-invoice="${downloadPayload}" disabled>Download invoice</button>
+        <p data-invoice-download-status role="status" aria-live="polite">Download a copy of your invoice.</p>
+        <button class="invoice-download-button" type="button" data-download-invoice="${downloadPayload}">Download invoice</button>
       </div>
 
       <header class="invoice-header">

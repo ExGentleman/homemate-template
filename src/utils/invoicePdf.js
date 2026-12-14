@@ -1,15 +1,113 @@
-import { jsPDF } from 'jspdf'
+const pageWidth = 595.28
+const pageHeight = 841.89
+const margin = 42
+const right = pageWidth - margin
+const contentWidth = pageWidth - margin * 2
+const money = (value) => `$${Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+const pdfText = (value) => String(value ?? '')
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[’‘]/g, "'")
+  .replace(/[“”]/g, '"')
+  .replace(/[–—]/g, '-')
+  .replace(/[^\x20-\x7E]/g, ' ')
 
-const margin = 15
-const money = (value) => `$${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-const pdfText = (value) => String(value ?? '').replace(/[^\x20-\xFF]/g, ' ').replace(/[\x7F-\x9F]/g, ' ')
+function escapePdfText(value) {
+  return pdfText(value).replace(/[\\()]/g, '\\$&')
+}
+
+function wrapText(value, width, fontSize) {
+  const maxCharacters = Math.max(1, Math.floor(width / (fontSize * 0.52)))
+  const words = pdfText(value).split(/\s+/).filter(Boolean)
+  const lines = []
+  let line = ''
+
+  for (const word of words) {
+    if (word.length > maxCharacters) {
+      if (line) {
+        lines.push(line)
+        line = ''
+      }
+      for (let index = 0; index < word.length; index += maxCharacters) {
+        lines.push(word.slice(index, index + maxCharacters))
+      }
+      continue
+    }
+
+    const candidate = line ? `${line} ${word}` : word
+    if (candidate.length > maxCharacters) {
+      lines.push(line)
+      line = word
+    } else {
+      line = candidate
+    }
+  }
+
+  if (line) lines.push(line)
+  return lines.length ? lines : ['']
+}
 
 export function createInvoicePdf({ order, user, paymentName }) {
-  const doc = new jsPDF({ format: 'a4', unit: 'mm' })
-  const pageWidth = doc.internal.pageSize.getWidth()
-  const pageHeight = doc.internal.pageSize.getHeight()
-  const right = pageWidth - margin
-  const contentWidth = pageWidth - margin * 2
+  const pages = [[]]
+  let commands = pages[0]
+  let y
+
+  const text = (value, x, top, {
+    size = 9,
+    bold = false,
+    color = [52, 41, 31],
+    align = 'left'
+  } = {}) => {
+    const label = escapePdfText(value)
+    const estimatedWidth = label.length * size * 0.52
+    const drawX = align === 'right' ? x - estimatedWidth : align === 'center' ? x - estimatedWidth / 2 : x
+    const pdfY = pageHeight - top
+    const fill = color.map((channel) => (channel / 255).toFixed(3)).join(' ')
+    commands.push(`${fill} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf 1 0 0 1 ${drawX.toFixed(2)} ${pdfY.toFixed(2)} Tm (${label}) Tj ET`)
+  }
+
+  const textLines = (lines, x, top, options) => {
+    lines.forEach((line, index) => text(line, x, top + index * 12, options))
+  }
+
+  const line = (x1, top1, x2, top2, color = [232, 223, 215]) => {
+    const stroke = color.map((channel) => (channel / 255).toFixed(3)).join(' ')
+    commands.push(`${stroke} RG 0.7 w ${x1.toFixed(2)} ${(pageHeight - top1).toFixed(2)} m ${x2.toFixed(2)} ${(pageHeight - top2).toFixed(2)} l S`)
+  }
+
+  const rectangle = (x, top, width, height, color) => {
+    const fill = color.map((channel) => (channel / 255).toFixed(3)).join(' ')
+    commands.push(`${fill} rg ${x.toFixed(2)} ${(pageHeight - top - height).toFixed(2)} ${width.toFixed(2)} ${height.toFixed(2)} re f`)
+  }
+
+  const drawTableHeader = () => {
+    rectangle(margin, y - 14, contentWidth, 24, [245, 238, 229])
+    text('ITEM', margin + 2, y + 2, { size: 8, bold: true, color: [94, 81, 71] })
+    text('QTY', 333, y + 2, { size: 8, bold: true, color: [94, 81, 71], align: 'center' })
+    text('UNIT PRICE', 455, y + 2, { size: 8, bold: true, color: [94, 81, 71], align: 'right' })
+    text('AMOUNT', right, y + 2, { size: 8, bold: true, color: [94, 81, 71], align: 'right' })
+    y += 18
+  }
+
+  const drawContinuationHeader = () => {
+    text('HOMEMATE', margin, 42, { size: 14, bold: true })
+    text(`ORDER INVOICE  ${order.order_number}`, right, 42, {
+      size: 9,
+      bold: true,
+      color: [164, 91, 62],
+      align: 'right'
+    })
+    line(margin, 56, right, 56)
+    y = 81
+    drawTableHeader()
+  }
+
+  const startContinuationPage = () => {
+    commands = []
+    pages.push(commands)
+    drawContinuationHeader()
+  }
+
   const customerName = user.accountType === 'business'
     ? user.businessName
     : `${user.firstName || ''} ${user.lastName || ''}`.trim()
@@ -19,151 +117,133 @@ export function createInvoicePdf({ order, user, paymentName }) {
     year: 'numeric'
   })
 
-  doc.setProperties({ title: `Homemate invoice ${pdfText(order.order_number)}` })
-  doc.setTextColor(52, 41, 31)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(18)
-  doc.text('HOMEMATE', margin, 20)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(121, 106, 95)
-  doc.text('WE DELIVER WHAT WE PROMISE', margin, 26)
-  doc.text('+263 775 072 639 | +263 788 704 849', margin, 31)
+  text('HOMEMATE', margin, 60, { size: 20, bold: true })
+  text('WE DELIVER WHAT WE PROMISE', margin, 76, { size: 8, color: [121, 106, 95] })
+  text('+263 775 072 639 | +263 788 704 849', margin, 90, { size: 8, color: [121, 106, 95] })
+  text('ORDER INVOICE', right, 48, { size: 9, bold: true, color: [164, 91, 62], align: 'right' })
+  text(order.order_number, right, 66, { size: 14, bold: true, align: 'right' })
+  text(`Issued ${issuedDate}`, right, 82, { size: 8, color: [121, 106, 95], align: 'right' })
+  line(margin, 104, right, 104)
 
-  doc.setTextColor(164, 91, 62)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8)
-  doc.text('ORDER INVOICE', right, 16, { align: 'right' })
-  doc.setTextColor(52, 41, 31)
-  doc.setFontSize(13)
-  doc.text(pdfText(order.order_number), right, 23, { align: 'right' })
-  doc.setTextColor(121, 106, 95)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.text(`Issued ${issuedDate}`, right, 30, { align: 'right' })
-  doc.setDrawColor(232, 223, 215)
-  doc.line(margin, 37, right, 37)
-
-  doc.setFont('helvetica', 'bold')
-  doc.setTextColor(164, 91, 62)
-  doc.setFontSize(8)
-  doc.text('INVOICE TO', margin, 46)
-  doc.text('PAYMENT', 112, 46)
-
+  text('INVOICE TO', margin, 129, { size: 8, bold: true, color: [164, 91, 62] })
+  text('PAYMENT', 317, 129, { size: 8, bold: true, color: [164, 91, 62] })
   const customerLines = [
     customerName || user.displayName || user.email,
     user.email,
     user.phone
-  ].filter(Boolean).map(pdfText)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  doc.setTextColor(52, 41, 31)
-  let customerY = 53
-  customerLines.forEach((line) => {
-    const wrappedLines = doc.splitTextToSize(line, 88)
-    doc.text(wrappedLines, margin, customerY)
-    customerY += wrappedLines.length * 5
-  })
-  const paymentLines = doc.splitTextToSize(pdfText(paymentName), 75)
-  doc.setFont('helvetica', 'bold')
-  doc.text(paymentLines, 112, 53)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(164, 91, 62)
-  const paymentStatusY = 53 + paymentLines.length * 5
-  doc.text('Payment pending confirmation', 112, paymentStatusY)
-
-  let y = Math.max(75, customerY + 10, paymentStatusY + 10)
-  const drawTableHeader = () => {
-    doc.setFillColor(245, 238, 229)
-    doc.rect(margin, y - 5, contentWidth, 9, 'F')
-    doc.setTextColor(94, 81, 71)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
-    doc.text('ITEM', margin + 1, y)
-    doc.text('QTY', 124, y, { align: 'center' })
-    doc.text('UNIT PRICE', 158, y, { align: 'right' })
-    doc.text('AMOUNT', right, y, { align: 'right' })
-    y += 10
+  ].filter(Boolean)
+  let customerY = 148
+  for (const customerLine of customerLines) {
+    const wrapped = wrapText(customerLine, 245, 9)
+    textLines(wrapped, margin, customerY, { size: 9 })
+    customerY += wrapped.length * 12
   }
+
+  const paymentLines = wrapText(paymentName, 210, 9)
+  textLines(paymentLines, 317, 148, { size: 9, bold: true })
+  const paymentStatusY = 148 + paymentLines.length * 12
+  text('Payment pending confirmation', 317, paymentStatusY, {
+    size: 8,
+    color: [164, 91, 62]
+  })
+
+  y = Math.max(207, customerY + 14, paymentStatusY + 24)
   drawTableHeader()
 
   for (const item of order.items) {
-    const itemLines = doc.splitTextToSize(pdfText(item.name), 95)
-    const rowHeight = Math.max(9, itemLines.length * 5 + 3)
-    if (y + rowHeight > pageHeight - margin - 35) {
-      doc.addPage()
-      y = margin + 8
-      drawTableHeader()
-    }
+    const itemLines = wrapText(item.name, 265, 9)
+    const rowHeight = Math.max(25, itemLines.length * 12 + 10)
+    if (y + rowHeight > pageHeight - margin - 155) startContinuationPage()
 
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8)
-    doc.setTextColor(52, 41, 31)
-    doc.text(itemLines, margin + 1, y + 3)
-    doc.text(String(Number(item.quantity)), 124, y + 3, { align: 'center' })
-    doc.text(money(Number(item.price)), 158, y + 3, { align: 'right' })
-    doc.text(money(Number(item.price) * Number(item.quantity)), right, y + 3, { align: 'right' })
-    doc.setDrawColor(238, 231, 223)
-    doc.line(margin, y + rowHeight, right, y + rowHeight)
+    textLines(itemLines, margin + 2, y + 4, { size: 9 })
+    text(Number(item.quantity), 333, y + 4, { size: 9, align: 'center' })
+    text(money(Number(item.price)), 455, y + 4, { size: 9, align: 'right' })
+    text(money(Number(item.price) * Number(item.quantity)), right, y + 4, { size: 9, align: 'right' })
     y += rowHeight
+    line(margin, y, right, y, [238, 231, 223])
   }
 
-  if (y + 35 > pageHeight - margin - 8) {
-    doc.addPage()
-    y = margin + 10
-  } else {
-    y += 7
-  }
-  const totalsX = right - 70
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  doc.setTextColor(94, 81, 71)
-  doc.text('Subtotal', totalsX, y)
-  doc.text(money(order.subtotal), right, y, { align: 'right' })
-  doc.text('Shipping', totalsX, y + 7)
-  doc.text('Free', right, y + 7, { align: 'right' })
-  doc.setDrawColor(217, 201, 187)
-  doc.line(totalsX, y + 11, right, y + 11)
-  doc.setFont('helvetica', 'bold')
-  doc.setTextColor(52, 41, 31)
-  doc.text('Total due', totalsX, y + 18)
-  doc.text(money(order.subtotal), right, y + 18, { align: 'right' })
+  y += 20
+  const totalsX = right - 200
+  text('Subtotal', totalsX, y, { size: 9, color: [94, 81, 71] })
+  text(money(order.subtotal), right, y, { size: 9, align: 'right' })
+  text('Shipping', totalsX, y + 18, { size: 9, color: [94, 81, 71] })
+  text('Free', right, y + 18, { size: 9, align: 'right' })
+  line(totalsX, y + 29, right, y + 29, [217, 201, 187])
+  text('Total due', totalsX, y + 47, { size: 10, bold: true })
+  text(money(order.subtotal), right, y + 47, { size: 10, bold: true, align: 'right' })
 
-  y += 29
-  if (y + 15 > pageHeight - margin - 8) {
-    doc.addPage()
-    y = margin + 12
-  }
-  doc.setDrawColor(232, 223, 215)
-  doc.line(margin, y, right, y)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(9)
-  doc.setTextColor(164, 91, 62)
-  doc.text('Thank you for shopping with Homemate.', margin, y + 6)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.setTextColor(121, 106, 95)
-  doc.text(
-    doc.splitTextToSize('Please keep this invoice for your records. Payment is not confirmed until acknowledged by our team.', contentWidth),
-    margin,
-    y + 12
+  y += 75
+  line(margin, y, right, y)
+  text('Thank you for shopping with Homemate.', margin, y + 18, {
+    size: 9,
+    bold: true,
+    color: [164, 91, 62]
+  })
+  const noteLines = wrapText(
+    'Please keep this invoice for your records. Payment is not confirmed until acknowledged by our team.',
+    contentWidth,
+    8
   )
+  textLines(noteLines, margin, y + 34, { size: 8, color: [121, 106, 95] })
 
-  const pageCount = doc.getNumberOfPages()
-  for (let page = 1; page <= pageCount; page += 1) {
-    doc.setPage(page)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8)
-    doc.setTextColor(121, 106, 95)
-    doc.text(`Page ${page} of ${pageCount}`, right, pageHeight - 8, { align: 'right' })
+  for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
+    commands = pages[pageIndex]
+    text(`Page ${pageIndex + 1} of ${pages.length}`, right, pageHeight - 22, {
+      size: 8,
+      color: [121, 106, 95],
+      align: 'right'
+    })
   }
 
-  return doc
+  return buildPdf(pages)
+}
+
+function buildPdf(pages) {
+  const firstPageId = 3
+  const fontId = firstPageId + pages.length * 2
+  const boldFontId = fontId + 1
+  const objects = []
+  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>'
+  objects[2] = `<< /Type /Pages /Kids [${pages.map((_, index) => `${firstPageId + index * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`
+
+  pages.forEach((commands, index) => {
+    const pageId = firstPageId + index * 2
+    const streamId = pageId + 1
+    const stream = commands.join('\n')
+    objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${streamId} 0 R >>`
+    objects[streamId] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
+  })
+
+  objects[fontId] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'
+  objects[boldFontId] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'
+
+  let document = '%PDF-1.4\n'
+  const offsets = [0]
+  for (let id = 1; id < objects.length; id += 1) {
+    offsets[id] = document.length
+    document += `${id} 0 obj\n${objects[id]}\nendobj\n`
+  }
+
+  const xrefOffset = document.length
+  document += `xref\n0 ${objects.length}\n0000000000 65535 f \n`
+  for (let id = 1; id < objects.length; id += 1) {
+    document += `${String(offsets[id]).padStart(10, '0')} 00000 n \n`
+  }
+  document += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
+  return new TextEncoder().encode(document)
 }
 
 export function downloadInvoicePdf(invoice) {
-  const doc = createInvoicePdf(invoice)
+  const pdf = createInvoicePdf(invoice)
   const orderNumber = pdfText(invoice.order.order_number).replace(/[^A-Za-z0-9_-]/g, '-') || 'order'
-  doc.save(`Homemate-invoice-${orderNumber}.pdf`)
+  const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }))
+  const link = document.createElement('a')
+  link.style.display = 'none'
+  link.href = url
+  link.download = `Homemate-invoice-${orderNumber}.pdf`
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

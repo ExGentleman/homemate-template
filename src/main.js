@@ -11,6 +11,7 @@ import { renderCustomerDashboard } from './pages/CustomerDashboard.js'
 import { renderOrders } from './pages/Orders.js'
 import { renderAdminOrder } from './pages/AdminOrder.js'
 import { renderAbout } from './pages/About.js'
+import { downloadInvoicePdf } from './utils/invoicePdf.js'
 import { addProduct, initializeProducts, products, removeProduct, updateProduct } from './data/products.js'
 import { listCustomers } from './data/customers.js'
 import { fetchAdminStats } from './data/adminStats.js'
@@ -321,37 +322,21 @@ function bindLayoutEvents() {
 
 function bindPageEvents() {
   const invoiceButtons = document.querySelectorAll('[data-download-invoice]')
-  if (invoiceButtons.length) {
-    import('./utils/invoicePdf.js').then(({ downloadInvoicePdf }) => {
-      invoiceButtons.forEach((button) => {
-        if (!button.isConnected) return
-        button.disabled = false
-        button.addEventListener('click', () => {
-          const status = button.closest('[data-invoice]')?.querySelector('[data-invoice-download-status]')
-          try {
-            downloadInvoicePdf(JSON.parse(button.dataset.downloadInvoice))
-            if (status) status.textContent = 'Invoice download started.'
-          } catch (error) {
-            if (status) {
-              status.textContent = error instanceof Error
-                ? `Unable to download invoice: ${error.message}`
-                : 'Unable to download invoice.'
-            }
-          }
-        })
-      })
-    }).catch((error) => {
-      invoiceButtons.forEach((button) => {
-        if (!button.isConnected) return
-        const status = button.closest('[data-invoice]')?.querySelector('[data-invoice-download-status]')
+  invoiceButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const status = button.closest('[data-invoice]')?.querySelector('[data-invoice-download-status]')
+      try {
+        downloadInvoicePdf(JSON.parse(button.dataset.downloadInvoice))
+        if (status) status.textContent = 'Invoice download started.'
+      } catch (error) {
         if (status) {
           status.textContent = error instanceof Error
-            ? `Unable to prepare invoice download: ${error.message}`
-            : 'Unable to prepare invoice download.'
+            ? `Unable to download invoice: ${error.message}`
+            : 'Unable to download invoice.'
         }
-      })
+      }
     })
-  }
+  })
 
   const checkoutButton = document.querySelector('.checkout-button')
   const checkoutForm = document.querySelector('[data-checkout-form]')
